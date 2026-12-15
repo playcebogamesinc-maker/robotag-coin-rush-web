@@ -59,6 +59,7 @@ export const defaults = {
   bloomThreshold: 0.8,
   resolution: 1.5, // Max device pixel ratio.
   props: true,
+  showFps: true,
   // Audio
   volume: 0.8,
   music: true,
@@ -180,6 +181,7 @@ export function buildPanel(t: Tuning, onChange: (key: keyof Tuning) => void, onR
   add(fx, 'bloomThreshold', 'Glow threshold', 0, 1, 0.01);
   add(fx, 'resolution', 'Resolution (pixel ratio)', 0.5, 3, 0.25);
   add(fx, 'props', 'Scenery props');
+  add(gui, 'showFps', 'FPS counter');
   fx.close();
 
   const audio = gui.addFolder('Sound');
