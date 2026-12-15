@@ -1,10 +1,12 @@
-# Every push builds the game and publishes it on GitHub Pages:
-#   main            -> https://playcebogamesinc-maker.github.io/robotag-coin-rush-web/
-#   any other branch -> .../robotag-coin-rush-web/branch/<branch name, / replaced by ->/
+# Every push builds the game. The build is stored on the gh-pages branch (main at the root,
+# any other branch under branch/<name, / replaced by ->/), then the "pages" workflow publishes
+# the whole gh-pages branch with GitHub Pages (Source: GitHub Actions):
+#   main             -> https://playcebogamesinc-maker.github.io/robotag-coin-rush-web/
+#   any other branch -> .../robotag-coin-rush-web/branch/<name>/
 name: build
 on:
   push:
-    branches: ['**']
+    branches-ignore: [gh-pages]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -23,13 +25,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Where to publish
+      - name: Where to store it
         id: dest
         if: github.event_name != 'pull_request'
         run: |
           if [ "$GITHUB_REF_NAME" = "main" ]; then echo "dir=." >> "$GITHUB_OUTPUT"
           else echo "dir=branch/${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"; fi
-      - name: Publish to GitHub Pages
+      - name: Store the build on gh-pages
         if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v4
         with:
