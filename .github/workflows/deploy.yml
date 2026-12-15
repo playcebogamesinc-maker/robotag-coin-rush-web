@@ -1,8 +1,9 @@
-# Every push builds the game. The build is stored on the gh-pages branch (main at the root,
-# any other branch under branch/<name, / replaced by ->/), then the "pages" workflow publishes
-# the whole gh-pages branch with GitHub Pages (Source: GitHub Actions):
-#   main             -> https://playcebogamesinc-maker.github.io/robotag-coin-rush-web/
-#   any other branch -> .../robotag-coin-rush-web/branch/<name>/
+# Every push to any branch builds the game and publishes it with GitHub Pages:
+#   - the site root is the Coin Rush Dev page: whatever was pushed LAST, from any branch
+#     (the Dev app loads it). To put a branch back on Dev without a new commit: Actions >
+#     build > Run workflow > pick the branch.
+#   - every branch also keeps its own copy under branch/<name, / replaced by ->/.
+# The builds are stored on the gh-pages branch; pages.yml publishes that branch.
 name: build
 on:
   push:
@@ -12,7 +13,8 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: build-${{ github.ref }}
+  # Pushes share one group and the newest one wins; pull request checks run on their own.
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: true
 jobs:
   build:
@@ -21,22 +23,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Where to store it
-        id: dest
+      - name: Lay out the site (root + branch copy)
         if: github.event_name != 'pull_request'
         run: |
-          if [ "$GITHUB_REF_NAME" = "main" ]; then echo "dir=." >> "$GITHUB_OUTPUT"
-          else echo "dir=branch/${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"; fi
+          mkdir -p site/branch
+          cp -r dist/. site/
+          cp -r dist "site/branch/${GITHUB_REF_NAME//\//-}"
       - name: Store the build on gh-pages
         if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
-          destination_dir: ${{ steps.dest.outputs.dir }}
+          publish_dir: ./site
           keep_files: true
           commit_message: 'Publish ${{ github.ref_name }}'

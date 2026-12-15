@@ -34,9 +34,9 @@ export function watchForUpdates(canReload: () => boolean): void {
   window.addEventListener('pageshow', () => canReload() && void check());
 }
 
-/** "main · abc1234 · Dec 15, 04:50" in the viewer's time. */
+/** "DEV · main · abc1234 · Dec 15, 04:50" in the viewer's time. */
 export function buildLabel(): string {
   const d = new Date(build.time);
   const when = d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  return `${build.branch} · ${build.commit} · ${when}`;
+  return `DEV · ${build.branch} · ${build.commit} · ${when}`;
 }

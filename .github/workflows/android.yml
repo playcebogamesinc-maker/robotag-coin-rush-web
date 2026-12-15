@@ -1,0 +1,72 @@
+# Builds the Coin Rush Dev APK (a shell that loads the GitHub Pages build) on pushes to main
+# that touch the Android side, and publishes it on the "dev" pre-release, always under the
+# same link (pull requests that touch it only build it, as a check):
+#   https://github.com/playcebogamesinc-maker/robotag-coin-rush-web/releases/download/dev/coin-rush-dev.apk
+# Game changes don't need a new APK: they arrive through the web page.
+name: android
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'shell/**'
+      - 'tools/dev-shell.mjs'
+      - 'capacitor.config.json'
+      - 'package-lock.json'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'shell/**'
+      - 'tools/dev-shell.mjs'
+      - 'capacitor.config.json'
+      - 'package-lock.json'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android
+  cancel-in-progress: true
+jobs:
+  dev-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android SDK (preinstalled on the runner; add the platform this project targets)
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37" | tail -3 || echo "android-37 not installed here; gradle will try"
+      - run: npm ci
+      - name: Make the Dev shell
+        run: |
+          node tools/dev-shell.mjs
+          npx cap sync android
+      - name: Build the Dev APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDev
+          cp app/build/outputs/apk/dev/app-dev.apk ../coin-rush-dev.apk
+      - name: Publish on the dev pre-release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git tag -f dev
+          git push -f origin dev
+          if ! gh release view dev >/dev/null 2>&1; then
+            gh release create dev --prerelease --title "Coin Rush Dev" \
+              --notes "Install coin-rush-dev.apk once. It loads the newest push from GitHub Pages each time it opens, so game changes need no new APK."
+          fi
+          gh release upload dev coin-rush-dev.apk --clobber

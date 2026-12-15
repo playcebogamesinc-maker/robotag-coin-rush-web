@@ -45,7 +45,24 @@ npm run dev        # local server (also reachable from a phone on the same Wi-Fi
 npm run build      # type check + build into dist/
 ```
 
-**Coin Rush Dev:** open the Pages link on the phone and use "Add to Home Screen" (Safari: Share button; Chrome: ⋮ menu). The icon opens full screen and loads the newest push each time it is reopened from the menu or results (`src/version.ts` checks `version.json`); the menu shows the branch, commit and build time bottom left.
+**Coin Rush Dev** (like Cube Climb Dev):
+
+- **The page:** every push to any branch publishes the game at the site root, so Dev always runs
+  whatever was pushed last, from whichever branch. Each branch also keeps its own copy under
+  `branch/<name>/`. To put a branch back on Dev without a new commit: Actions > build > Run
+  workflow > pick the branch.
+- **The Android app** is only a shell: the gradle `dev` build type (app id
+  `com.playcebo.coinrush.dev`, name "Coin Rush Dev") with `tools/dev-shell.mjs` setting Capacitor's
+  `server.url` to the Pages site and `shell/offline.html` (Retry button) when it can't load.
+  `android.yml` builds it on pushes to main that touch the Android side and puts it on the `dev`
+  pre-release under one fixed link:
+  https://github.com/playcebogamesinc-maker/robotag-coin-rush-web/releases/download/dev/coin-rush-dev.apk
+  Every Dev APK is signed with the same dev-only key (`android/app/dev.keystore`, never for the
+  store), so a new one installs over the old. A new APK is only needed when the Android side changes.
+- **Always fresh:** on start and on every resume the page fetches `version.json` uncached; if a
+  different build is live it reloads with `?v=<build>` (only on the menu or results, never
+  mid-race; a sessionStorage guard stops reload loops). The menu shows `DEV · branch · commit`.
+- On a phone browser, "Add to Home Screen" also works (manifest name "Coin Rush Dev").
 
 Test helpers: `?auto` lets a bot drive you, `?timescale=3` runs the game faster, `?tune` opens
 the panel at start.
