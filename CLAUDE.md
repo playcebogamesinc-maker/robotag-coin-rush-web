@@ -4,9 +4,11 @@
   It exists so Vlad can try style and feel changes on his phone a minute after a push. Keep it
   simple: rails, you vs 1 bot, coins. No customization, no multiplayer.
 - Vlad does not use the console. Anything he must do is a click in the browser.
-- Every push publishes on GitHub Pages (`.github/workflows/deploy.yml`, check name `build`):
+- Every push publishes on GitHub Pages (Source: GitHub Actions; `deploy.yml` = check `build` stores
+  the build on gh-pages, `pages.yml` publishes gh-pages through workflow_run):
   main at the site root, other branches under `/branch/<name>/`. Give Vlad the branch link to
-  test a change before it merges.
+  test a change before it merges. Vlad (2026-12-15): merge your own PR once `build` is green,
+  then tell him.
 - New tunable values go in `src/tuning.ts` (defaults + panel entry), so Vlad can play with them.
   When he sends "Copy settings" output, make those values the new defaults.
 - Track data is exported from the engine game with `tools/export_track.py`; don't hand-edit

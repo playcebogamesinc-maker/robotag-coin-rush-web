@@ -11,7 +11,7 @@ track; whoever has more when the last coin is taken wins.
 - **Tuning:** the ⚙ button (bottom right) opens a live panel: speeds, bot brain, camera, colours,
   fog, glow, sound. Changes are saved on the device. "Copy settings" copies what you changed, to
   paste into the chat so it can become the new default.
-- **Test builds:** every branch is published too, at `.../robotag-coin-rush-web/branch/<branch>/`
+- **Test builds:** every branch is published too (GitHub Pages, Source: GitHub Actions), at `.../robotag-coin-rush-web/branch/<branch>/`
   (a `/` in the branch name becomes `-`).
 
 ## Stack
