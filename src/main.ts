@@ -402,9 +402,29 @@ function lateral(r: Rider, key: 'you' | 'bot', dt: number): number {
   return s.v;
 }
 
+// FPS counter (tuning: "FPS counter"): frames per second and frame time, over half a second.
+const fpsEl = $('fps');
+const fps = { frames: 0, time: 0, worst: 0 };
+function countFps(raw: number): void {
+  fpsEl.style.display = t.showFps ? 'block' : 'none';
+  if (!t.showFps) return;
+  fps.frames++;
+  fps.time += raw;
+  fps.worst = Math.max(fps.worst, raw);
+  if (fps.time < 0.5) return;
+  const avg = fps.frames / fps.time;
+  fpsEl.textContent = `${Math.round(avg)} FPS · ${((fps.time / fps.frames) * 1000).toFixed(1)} ms · worst ${(fps.worst * 1000).toFixed(0)} ms`;
+  fpsEl.className = avg >= 55 ? 'good' : avg >= 30 ? 'ok' : 'bad';
+  fps.frames = 0;
+  fps.time = 0;
+  fps.worst = 0;
+}
+
 function frame(): void {
   requestAnimationFrame(frame);
-  const dt = Math.min(clock.getDelta(), 1 / 20) * timeScale;
+  const raw = clock.getDelta();
+  countFps(raw);
+  const dt = Math.min(raw, 1 / 20) * timeScale;
   time += dt;
   audio.tick();
 
