@@ -10,6 +10,9 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 android {
     namespace = "com.playcebo.coinrush"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        resValues = true // app_name per build type (Coin Rush / Coin Rush Dev).
+    }
     defaultConfig {
         applicationId "com.playcebo.coinrush"
         minSdkVersion rootProject.ext.minSdkVersion

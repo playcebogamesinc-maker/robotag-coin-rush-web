@@ -46,7 +46,7 @@ jobs:
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKM" ] || SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platforms;android-37" > /dev/null || echo "android-37 not installed here; gradle will try"
+          "$SDKM" "platforms;android-37" | tail -3 || echo "android-37 not installed here; gradle will try"
       - run: npm ci
       - name: Make the Dev shell
         run: |
