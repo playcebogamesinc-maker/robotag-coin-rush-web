@@ -1,0 +1,16 @@
+# Coin Rush web: notes for Claude
+
+- This is the quick web copy of Coin Rush (engine game: playcebogamesinc-maker/robotag-coin-rush).
+  It exists so Vlad can try style and feel changes on his phone a minute after a push. Keep it
+  simple: rails, you vs 1 bot, coins. No customization, no multiplayer.
+- Vlad does not use the console. Anything he must do is a click in the browser.
+- Every push publishes on GitHub Pages (`.github/workflows/deploy.yml`, check name `build`):
+  main at the site root, other branches under `/branch/<name>/`. Give Vlad the branch link to
+  test a change before it merges.
+- New tunable values go in `src/tuning.ts` (defaults + panel entry), so Vlad can play with them.
+  When he sends "Copy settings" output, make those values the new defaults.
+- Track data is exported from the engine game with `tools/export_track.py`; don't hand-edit
+  `src/data/track.json`.
+- Check before pushing: `npm run build`. Headless look check: Playwright with
+  `--use-angle=swiftshader`; `?auto&timescale=3` plays a whole race by itself, `window.__game`
+  exposes state, score and race time.

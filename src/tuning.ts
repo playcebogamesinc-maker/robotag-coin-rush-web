@@ -1,0 +1,207 @@
+// Every number and colour worth playing with, in one place. The ⚙ button opens a live panel;
+// changes are saved on the device. "Copy settings" puts them on the clipboard to paste into
+// the chat, so the values can become the new defaults.
+import GUI from 'lil-gui';
+
+export const defaults = {
+  // Movement
+  playerSpeed: 9.8,
+  accelTime: 0.5,
+  // Bot
+  botSpeedShare: 0.88,
+  botLookAheadLegs: 4,
+  botFalloff: 30,
+  botYourCoinsWeight: 0.33,
+  botMistakes: 0,
+  // Race
+  coinEvery: 1, // 1 = all coins, 2 = every other one.
+  bounce: 0.45,
+  // Camera
+  camDistance: 7.4,
+  camHeight: 4.0,
+  camLookAhead: 4,
+  camLookHeight: 0.9,
+  camFov: 62,
+  camSpeedFov: 6,
+  camFollow: 7,
+  camTurn: 4.5,
+  camShake: 1,
+  // Colours
+  skyTop: '#140326',
+  skyHorizon: '#ff4fa3',
+  sunTop: '#ffe066',
+  sunBottom: '#ff2e88',
+  ground: '#1a0733',
+  grid: '#b03cff',
+  deck: '#3b1466',
+  neon: '#ffe14a',
+  pillar: '#24093f',
+  pillarGlow: '#ff8a2a',
+  rail: '#c9b6ff',
+  rock: '#4a1d7a',
+  rockTop: '#a8ff3e',
+  palm: '#13e0c4',
+  coin: '#ffc933',
+  you: '#4f9bff',
+  bot: '#ff7a1a',
+  robotBody: '#e9e6f2',
+  // Light & fog
+  fog: '#3a0f5c',
+  fogNear: 40,
+  fogFar: 190,
+  sunLight: 1.6,
+  ambient: 1.1,
+  exposure: 1.0,
+  // Effects
+  bloom: true,
+  bloomStrength: 0.45,
+  bloomRadius: 0.35,
+  bloomThreshold: 0.8,
+  resolution: 1.5, // Max device pixel ratio.
+  props: true,
+  // Audio
+  volume: 0.8,
+  music: true,
+  musicVolume: 0.45,
+};
+
+export type Tuning = typeof defaults;
+
+const KEY = 'coinrush.tuning.v1';
+
+export function loadTuning(): Tuning {
+  const t = { ...defaults };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    for (const k of Object.keys(t) as (keyof Tuning)[]) {
+      if (k in saved && typeof saved[k] === typeof t[k]) (t as Record<string, unknown>)[k] = saved[k];
+    }
+  } catch {
+    /* Fresh defaults. */
+  }
+  return t;
+}
+
+export function saveTuning(t: Tuning): void {
+  localStorage.setItem(KEY, JSON.stringify(t));
+}
+
+/** Only the values that differ from the defaults. */
+export function changedValues(t: Tuning): Partial<Tuning> {
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(defaults) as (keyof Tuning)[]) if (t[k] !== defaults[k]) out[k] = t[k];
+  return out as Partial<Tuning>;
+}
+
+export function buildPanel(t: Tuning, onChange: (key: keyof Tuning) => void, onRestart: () => void): GUI {
+  const gui = new GUI({ title: 'Tuning', width: 300 });
+  gui.domElement.classList.add('tuning');
+  const ch = (key: keyof Tuning) => () => {
+    saveTuning(t);
+    onChange(key);
+  };
+  const add = (f: GUI, key: keyof Tuning, name: string, min?: number, max?: number, step?: number) => {
+    const c = typeof t[key] === 'string' ? f.addColor(t, key) : f.add(t, key, min, max, step);
+    c.name(name).onChange(ch(key));
+    return c;
+  };
+
+  const actions = {
+    restart: () => onRestart(),
+    copy: () => {
+      const text = JSON.stringify(changedValues(t), null, 1);
+      navigator.clipboard?.writeText(text).then(
+        () => toast('Settings copied. Paste them in the chat.'),
+        () => toast(text),
+      );
+    },
+    reset: () => {
+      Object.assign(t, defaults);
+      saveTuning(t);
+      gui.controllersRecursive().forEach((c) => c.updateDisplay());
+      for (const k of Object.keys(defaults) as (keyof Tuning)[]) onChange(k);
+      toast('Back to defaults');
+    },
+  };
+  gui.add(actions, 'restart').name('↻ Restart race');
+  gui.add(actions, 'copy').name('📋 Copy settings');
+  gui.add(actions, 'reset').name('⟲ Reset to defaults');
+
+  const move = gui.addFolder('Movement');
+  add(move, 'playerSpeed', 'Your top speed (m/s)', 4, 16, 0.1);
+  add(move, 'accelTime', 'Launch / stop time (s)', 0.1, 1.5, 0.05);
+
+  const bot = gui.addFolder('Bot');
+  add(bot, 'botSpeedShare', 'Speed (share of yours)', 0.5, 1.2, 0.01);
+  add(bot, 'botLookAheadLegs', 'Looks ahead (rails)', 1, 6, 1);
+  add(bot, 'botFalloff', 'Prefers near coins (m)', 5, 80, 1);
+  add(bot, 'botYourCoinsWeight', 'Wants coins near you', 0, 1, 0.01);
+  add(bot, 'botMistakes', 'Random turns', 0, 1, 0.01);
+
+  const race = gui.addFolder('Race');
+  add(race, 'coinEvery', 'Coins (1 all, 2 half)', 1, 3, 1).onFinishChange(() => onRestart());
+  add(race, 'bounce', 'Bump strength', 0, 1.5, 0.05);
+
+  const cam = gui.addFolder('Camera');
+  add(cam, 'camDistance', 'Distance behind', 2, 16, 0.1);
+  add(cam, 'camHeight', 'Height', 0.5, 12, 0.1);
+  add(cam, 'camLookAhead', 'Looks ahead', 0, 12, 0.1);
+  add(cam, 'camLookHeight', 'Look height', 0, 4, 0.1);
+  add(cam, 'camFov', 'Field of view', 30, 100, 1);
+  add(cam, 'camSpeedFov', 'Extra FOV at speed', 0, 25, 0.5);
+  add(cam, 'camFollow', 'Follow tightness', 1, 20, 0.1);
+  add(cam, 'camTurn', 'Turn tightness', 0.5, 15, 0.1);
+  add(cam, 'camShake', 'Shake', 0, 3, 0.1);
+
+  const col = gui.addFolder('Colours');
+  const colours: [keyof Tuning, string][] = [
+    ['skyTop', 'Sky top'], ['skyHorizon', 'Sky horizon'], ['sunTop', 'Sun top'], ['sunBottom', 'Sun bottom'],
+    ['ground', 'Ground'], ['grid', 'Ground grid'], ['deck', 'Track deck'], ['neon', 'Track edges'],
+    ['rail', 'Rail'], ['pillar', 'Pillars'], ['pillarGlow', 'Pillar glow'], ['rock', 'Rocks'],
+    ['rockTop', 'Rock tops'], ['palm', 'Palms'], ['coin', 'Coins'], ['you', 'You'], ['bot', 'Bot'],
+    ['robotBody', 'Robot body'],
+  ];
+  for (const [k, n] of colours) add(col, k, n);
+  col.close();
+
+  const light = gui.addFolder('Light & fog');
+  add(light, 'fog', 'Fog colour');
+  add(light, 'fogNear', 'Fog starts (m)', 0, 200, 1);
+  add(light, 'fogFar', 'Fog full (m)', 20, 500, 1);
+  add(light, 'sunLight', 'Sun light', 0, 5, 0.05);
+  add(light, 'ambient', 'Ambient light', 0, 4, 0.05);
+  add(light, 'exposure', 'Exposure', 0.2, 3, 0.05);
+  light.close();
+
+  const fx = gui.addFolder('Effects');
+  add(fx, 'bloom', 'Glow (bloom)');
+  add(fx, 'bloomStrength', 'Glow strength', 0, 3, 0.05);
+  add(fx, 'bloomRadius', 'Glow radius', 0, 1.5, 0.05);
+  add(fx, 'bloomThreshold', 'Glow threshold', 0, 1, 0.01);
+  add(fx, 'resolution', 'Resolution (pixel ratio)', 0.5, 3, 0.25);
+  add(fx, 'props', 'Scenery props');
+  fx.close();
+
+  const audio = gui.addFolder('Sound');
+  add(audio, 'volume', 'Volume', 0, 1, 0.01);
+  add(audio, 'music', 'Music');
+  add(audio, 'musicVolume', 'Music volume', 0, 1, 0.01);
+  audio.close();
+
+  gui.hide();
+  return gui;
+}
+
+let toastTimer = 0;
+export function toast(text: string): void {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => el!.classList.remove('show'), 2600);
+}

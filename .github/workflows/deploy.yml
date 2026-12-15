@@ -1,0 +1,40 @@
+# Every push builds the game and publishes it on GitHub Pages:
+#   main            -> https://playcebogamesinc-maker.github.io/robotag-coin-rush-web/
+#   any other branch -> .../robotag-coin-rush-web/branch/<branch name, / replaced by ->/
+name: build
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Where to publish
+        id: dest
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then echo "dir=." >> "$GITHUB_OUTPUT"
+          else echo "dir=branch/${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"; fi
+      - name: Publish to GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          destination_dir: ${{ steps.dest.outputs.dir }}
+          keep_files: true
+          commit_message: 'Publish ${{ github.ref_name }}'
