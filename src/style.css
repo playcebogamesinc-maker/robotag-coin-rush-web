@@ -60,3 +60,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lil-gui.tuning { --font-size: 13px; --input-font-size: 13px; --widget-height: 24px; --name-width: 48%; position: fixed !important; top: calc(70px + env(safe-area-inset-top)); right: 8px; max-height: calc(100% - 140px); overflow-y: auto; z-index: 30; font-family: system-ui, sans-serif; font-weight: 400; touch-action: pan-y; user-select: auto; }
 #toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); padding: 10px 16px; border-radius: 10px; background: rgba(0,0,0,0.8); font: 14px system-ui, sans-serif; opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 40; max-width: 90vw; white-space: pre-wrap; }
 #toast.show { opacity: 1; }
+#build { position: absolute; left: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); font: 11px system-ui, sans-serif; opacity: 0.55; letter-spacing: 0.02em; }
