@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Coin Rush Dev</title>
+<style>
+html,body{margin:0;height:100%;background:#140326;color:#fff;font:600 18px system-ui,sans-serif}
+main{height:100%;display:grid;place-content:center;gap:14px;text-align:center;padding:24px}
+p{margin:0;opacity:.75;font-weight:400}
+button{font:inherit;padding:14px 36px;border-radius:12px;border:0;background:#fff;color:#1a0733;letter-spacing:.12em}
+</style>
+</head><body><main>
+<div>Coin Rush Dev can't reach the game.</div>
+<p>Check the internet connection, then try again.</p>
+<button id="retry">RETRY</button>
+</main>
+<script>
+{
+  const url = 'https://playcebogamesinc-maker.github.io/robotag-coin-rush-web/';
+  document.getElementById('retry').addEventListener('click', () => { location.href = url + '?v=' + Date.now(); });
+}
+</script></body></html>
