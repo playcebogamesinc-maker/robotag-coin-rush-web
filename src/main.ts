@@ -13,6 +13,7 @@ import { World, RobotModel } from './world';
 import { Input } from './input';
 import { Audio } from './audio';
 import { Tuning, buildPanel, loadTuning } from './tuning';
+import { buildLabel, watchForUpdates } from './version';
 
 type State = 'menu' | 'playing' | 'paused' | 'over';
 
@@ -458,5 +459,8 @@ function frame(): void {
 applyTuning();
 startMenu();
 frame();
+$('build').textContent = buildLabel();
+// Only jump to a newer build from the menu or results, never mid-race.
+watchForUpdates(() => state === 'menu' || state === 'over');
 if (params.has('tune')) gui.show();
 (window as unknown as Record<string, unknown>).__game = { get state() { return state; }, get score() { return score; }, get raceTime() { return raceTime; }, player, bot };

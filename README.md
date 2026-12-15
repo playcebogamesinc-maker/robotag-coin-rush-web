@@ -45,5 +45,7 @@ npm run dev        # local server (also reachable from a phone on the same Wi-Fi
 npm run build      # type check + build into dist/
 ```
 
+**Coin Rush Dev:** open the Pages link on the phone and use "Add to Home Screen" (Safari: Share button; Chrome: ⋮ menu). The icon opens full screen and loads the newest push each time it is reopened from the menu or results (`src/version.ts` checks `version.json`); the menu shows the branch, commit and build time bottom left.
+
 Test helpers: `?auto` lets a bot drive you, `?timescale=3` runs the game faster, `?tune` opens
 the panel at start.
