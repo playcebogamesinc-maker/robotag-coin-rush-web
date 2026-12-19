@@ -1,7 +1,8 @@
 // Coin Rush 2D: the same race as the 3D game (same rails, rider, bot brain, coins, bumps),
 // drawn top-down on a canvas so gameplay ideas are quick to try. `?3d` opens the 3D game.
 import * as THREE from 'three';
-import { Track, TurnClass, Exit, Poly } from './track';
+import { Track, TurnClass, Exit } from './track';
+import { Mars2D } from './view2d';
 import { Rider } from './rider';
 import { BotBrain } from './bot';
 import { Input } from './input';
@@ -11,8 +12,6 @@ import { buildLabel, watchForUpdates } from './version';
 
 type State = 'menu' | 'playing' | 'paused' | 'over';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-
-const COL = { bg: '#1b2030', grid: 'rgba(255,255,255,0.035)', rail: '#8f98ab', railEdge: '#0e1119', raised: '#b9c1d1', node: '#3a4256', next: '#5fd0ff' };
 
 const t: Tuning = loadTuning();
 const track = new Track();
@@ -45,7 +44,8 @@ for (const e of track.edges) for (const p of e.poly.pts) {
   bounds.minZ = Math.min(bounds.minZ, p.z);
   bounds.maxZ = Math.max(bounds.maxZ, p.z);
 }
-const lowY = Math.min(...track.edges.flatMap((e) => e.poly.pts.map((p) => p.y)));
+const mars = new Mars2D(track, bounds);
+const COLOUR_KEYS = new Set(['ground', 'ground2', 'rock', 'rockDark', 'cliff', 'cliffBand', 'metal', 'banner', 'lamp']);
 
 // Robots.
 const player = new Rider(track);
@@ -58,7 +58,8 @@ const brain = new BotBrain(track, {
 });
 const autoBrain = params.has('auto') ? new BotBrain(track, { lookAheadLegs: 4, falloff: 30, yourCoinsWeight: 0.33, mistakes: 0 }) : null;
 
-function applyTuning(): void {
+function applyTuning(key?: string): void {
+  if (key === undefined || COLOUR_KEYS.has(key)) mars.build(t);
   audio.setVolumes(t.volume, t.music, t.musicVolume);
   player.topSpeed = t.playerSpeed;
   player.accelTime = t.accelTime;
@@ -321,7 +322,7 @@ $('res-menu').addEventListener('click', () => startMenu());
 for (const id of ['pause-btn', 'resume', 'restart', 'to-menu', 'again', 'res-menu', 'tune-btn']) {
   $(id).addEventListener('pointerdown', (e) => e.stopPropagation());
 }
-const gui = buildPanel(t, () => applyTuning(), () => startRace(), '2d');
+const gui = buildPanel(t, (k) => applyTuning(k), () => startRace(), '2d');
 $('tune-btn').addEventListener('click', () => {
   if (gui._hidden) gui.show();
   else gui.hide();
@@ -373,113 +374,16 @@ function contacts(dt: number): void {
   if (navigator.vibrate) navigator.vibrate(40);
 }
 
-// Drawing.
-function polyPath(p: Poly): void {
-  ctx.beginPath();
-  p.pts.forEach((q, k) => {
-    const [x, y] = toScreen(q.x, q.z);
-    if (k) ctx.lineTo(x, y);
-    else ctx.moveTo(x, y);
-  });
-}
-
-function drawTrack(): void {
-  const s = view.scale;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  // Junction pads.
-  ctx.fillStyle = COL.node;
-  for (const n of track.nodes) {
-    const [x, y] = toScreen(n.pos.x, n.pos.z);
-    ctx.beginPath();
-    ctx.arc(x, y, s * 1.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Rails: dark edge, then the rail (lighter where it is raised).
-  for (const e of track.edges) {
-    polyPath(e.poly);
-    ctx.strokeStyle = COL.railEdge;
-    ctx.lineWidth = s * 1.15;
-    ctx.stroke();
-  }
-  for (const e of track.edges) {
-    const raised = e.poly.pts.some((p) => p.y > lowY + 0.5);
-    polyPath(e.poly);
-    ctx.strokeStyle = raised ? COL.raised : COL.rail;
-    ctx.lineWidth = s * 0.55;
-    ctx.stroke();
-  }
-  // The rail you picked.
-  if (t.showNext2d && (state === 'playing' || state === 'paused')) {
-    const edges = [player.mode === 'turn' ? player.turn?.edge : player.mode === 'edge' ? player.edge : undefined, player.next?.edge];
-    ctx.strokeStyle = COL.next;
-    ctx.lineWidth = s * 0.35;
-    ctx.shadowColor = COL.next;
-    ctx.shadowBlur = 8 * dpr;
-    for (const e of edges) {
-      if (e === undefined) continue;
-      polyPath(track.edges[e].poly);
-      ctx.stroke();
-    }
-    if (player.mode === 'turn' && player.turn) {
-      polyPath(player.turn.poly);
-      ctx.stroke();
-    }
-    ctx.shadowBlur = 0;
-  }
-}
-
-function drawCoins(dt: number): void {
-  const s = view.scale;
-  const r = (t.coin2d / 2) * s;
-  for (let i = 0; i < track.coins.length; i++) {
-    if (alive[i]) pop[i] = Math.min(1, pop[i] + dt * 3);
-    if (!alive[i]) continue;
-    const c = track.coins[i].pos;
-    const [x, y] = toScreen(c.x, c.z);
-    const k = pop[i];
-    ctx.fillStyle = '#a87400';
-    ctx.beginPath();
-    ctx.arc(x, y, r * k + 1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = t.coin;
-    ctx.beginPath();
-    ctx.arc(x, y, r * k * 0.8, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function drawRobot(r: Rider, color: string, body: string): void {
-  const s = view.scale;
-  const [x, y] = toScreen(r.pos.x, r.pos.z);
-  const size = Math.max(t.robot2d * s, 14);
-  const a = Math.atan2(r.tan.z, r.tan.x) + view.rot;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(a);
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 10 * dpr;
-  ctx.fillStyle = body;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(2, size * 0.14);
-  ctx.beginPath();
-  ctx.roundRect(-size * 0.5, -size * 0.42, size, size * 0.84, size * 0.22);
-  ctx.fill();
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  // Nose: which way it faces.
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(size * 0.62, 0);
-  ctx.lineTo(size * 0.2, -size * 0.26);
-  ctx.lineTo(size * 0.2, size * 0.26);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+// Drawing (in metres, through the view transform).
+function setWorld(): void {
+  const [ox, oy] = viewCentre();
+  ctx.translate(ox, oy);
+  ctx.rotate(view.rot);
+  ctx.scale(view.scale, view.scale);
+  ctx.translate(-view.cx, -view.cz);
 }
 
 function drawRings(dt: number): void {
-  const s = view.scale;
   for (let i = rings.length - 1; i >= 0; i--) {
     const g = rings[i];
     g.age += dt * 2.5;
@@ -487,15 +391,68 @@ function drawRings(dt: number): void {
       rings.splice(i, 1);
       continue;
     }
-    const [x, y] = toScreen(g.x, g.z);
     ctx.globalAlpha = 1 - g.age;
     ctx.strokeStyle = g.color;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3 / view.scale;
     ctx.beginPath();
-    ctx.arc(x, y, (0.4 + g.age) * g.size * s, 0, Math.PI * 2);
+    ctx.arc(g.x, g.z, (0.4 + g.age) * g.size, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+}
+
+/** A small gold crown over the leader (drawn upright on screen). */
+function drawCrown(r: Rider, size: number): void {
+  const [x, y0] = toScreen(r.pos.x, r.pos.z);
+  const y = y0 - size * 0.75 - 6;
+  const w = Math.max(12, size * 0.6);
+  ctx.fillStyle = t.coin;
+  ctx.strokeStyle = 'rgba(60, 20, 0, 0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, y);
+  ctx.lineTo(x - w / 2, y - w * 0.55);
+  ctx.lineTo(x - w / 4, y - w * 0.25);
+  ctx.lineTo(x, y - w * 0.7);
+  ctx.lineTo(x + w / 4, y - w * 0.25);
+  ctx.lineTo(x + w / 2, y - w * 0.55);
+  ctx.lineTo(x + w / 2, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+let time = 0;
+function draw(dt: number): void {
+  time += dt;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (shake > 0) {
+    ctx.translate((Math.random() - 0.5) * shake * 6, (Math.random() - 0.5) * shake * 6);
+    shake = Math.max(0, shake - dt * 3);
+  }
+  ctx.fillStyle = t.ground;
+  ctx.fillRect(-20, -20, W + 40, H + 40);
+  ctx.save();
+  setWorld();
+  mars.drawGround(ctx);
+  const racing = state === 'playing' || state === 'paused';
+  const glow = racing && t.showNext2d
+    ? [player.mode === 'turn' ? player.turn?.poly : player.mode === 'edge' ? track.edges[player.edge].poly : undefined, player.next ? track.edges[player.next.edge].poly : undefined]
+    : [];
+  mars.drawTrack(ctx, t, glow, view.scale);
+  const cr = Math.max(t.coin2d / 2, 2.6 / view.scale);
+  for (let i = 0; i < track.coins.length; i++) {
+    if (alive[i]) pop[i] = Math.min(1, pop[i] + dt * 3);
+    if (!alive[i]) continue;
+    const c = track.coins[i].pos;
+    mars.drawCoin(ctx, t, c.x, c.z, c.y - 1.03, cr * pop[i], time * 3 + i * 0.7);
+  }
+  drawRings(dt);
+  const rs = Math.max(t.robot2d, 15 / view.scale);
+  mars.drawRobot(ctx, bot, t.bot, t.botBody, rs, 0);
+  if (state !== 'menu') mars.drawRobot(ctx, player, t.you, t.robotBody, rs, 0);
+  ctx.restore();
+  if (racing && score.you !== score.bot) drawCrown(score.you > score.bot ? player : bot, rs * view.scale);
 }
 
 // The bot's marker on the screen edge when it is off screen (follow view).
@@ -521,38 +478,6 @@ function updateBadge(): void {
   badge.style.display = 'block';
   badge.classList.add('edge');
   badge.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${Math.atan2(dy, dx) + Math.PI / 2}rad)`;
-}
-
-function draw(dt: number): void {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (shake > 0) {
-    ctx.translate((Math.random() - 0.5) * shake * 6, (Math.random() - 0.5) * shake * 6);
-    shake = Math.max(0, shake - dt * 3);
-  }
-  ctx.fillStyle = COL.bg;
-  ctx.fillRect(-20, -20, W + 40, H + 40);
-  // A faint 5 m grid helps read speed in the follow view.
-  ctx.strokeStyle = COL.grid;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let gx = Math.floor(bounds.minX / 5) * 5 - 20; gx <= bounds.maxX + 20; gx += 5) {
-    const [x0, y0] = toScreen(gx, bounds.minZ - 20);
-    const [x1, y1] = toScreen(gx, bounds.maxZ + 20);
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(x1, y1);
-  }
-  for (let gz = Math.floor(bounds.minZ / 5) * 5 - 20; gz <= bounds.maxZ + 20; gz += 5) {
-    const [x0, y0] = toScreen(bounds.minX - 20, gz);
-    const [x1, y1] = toScreen(bounds.maxX + 20, gz);
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(x1, y1);
-  }
-  ctx.stroke();
-  drawTrack();
-  drawCoins(dt);
-  drawRings(dt);
-  drawRobot(bot, t.bot, '#3a2a22');
-  if (state !== 'menu') drawRobot(player, t.you, '#1e2a3d');
 }
 
 // FPS counter.

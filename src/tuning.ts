@@ -20,7 +20,7 @@ export const defaults = {
   view2d: 'map', // 'map' = whole level on screen, 'follow' = zoomed in on you, turning with you.
   controls2d: 'screen', // 'screen' = swipe up goes up the screen, 'robot' = relative to your robot.
   zoom2d: 16, // Follow view: screen points per metre.
-  robot2d: 2.2, // Robot size on the map (m).
+  robot2d: 1.6, // Robot size on the map (m).
   coin2d: 0.8, // Coin size on the map (m).
   showNext2d: true, // Highlight the rail you picked.
   // Camera
@@ -161,6 +161,15 @@ export function buildPanel(t: Tuning, onChange: (key: keyof Tuning) => void, onR
     add(v, 'robot2d', 'Robot size (m)', 1, 5, 0.1);
     add(v, 'coin2d', 'Coin size (m)', 0.3, 2, 0.05);
     add(v, 'showNext2d', 'Highlight picked rail');
+    const col = gui.addFolder('Colours');
+    const colours: [keyof Tuning, string][] = [
+      ['ground', 'Sand'], ['ground2', 'Sand patches'], ['rock', 'Rocks'], ['rockDark', 'Rock shade'], ['cliff', 'Mesas'],
+      ['cliffBand', 'Mesa bands'], ['rail', 'Rail'], ['sleeper', 'Sleepers'], ['glow', 'Your rail glow'], ['metal', 'Base & plates'],
+      ['banner', 'Banners'], ['lamp', 'Lamps'], ['coin', 'Coins'], ['you', 'Your lights'], ['bot', 'Bot lights'],
+      ['robotBody', 'Your robot'], ['botBody', 'Bot robot'],
+    ];
+    for (const [k, n] of colours) add(col, k, n);
+    col.close();
     add(gui, 'showFps', 'FPS counter');
     const audio = gui.addFolder('Sound');
     add(audio, 'volume', 'Volume', 0, 1, 0.01);
