@@ -28,6 +28,8 @@ const audio = new Audio();
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('app').appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(t.camFov, 1, 0.1, 1200);
 const composer = new EffectComposer(renderer);
@@ -66,13 +68,13 @@ const params = new URLSearchParams(location.search);
 const autoBrain = params.has('auto') ? new BotBrain(track, { lookAheadLegs: 4, falloff: 30, yourCoinsWeight: 0.33, mistakes: 0 }) : null;
 const timeScale = Number(params.get('timescale') ?? 1) || 1;
 const you = new RobotModel(t.you, t.robotBody);
-const them = new RobotModel(t.bot, t.robotBody);
+const them = new RobotModel(t.bot, t.botBody);
 world.scene.add(you.group, them.group);
 
 function applyTuning(): void {
   world.applyTuning(t);
   you.setColors(t.you, t.robotBody);
-  them.setColors(t.bot, t.robotBody);
+  them.setColors(t.bot, t.botBody);
   renderer.toneMappingExposure = t.exposure;
   bloom.strength = t.bloomStrength;
   bloom.radius = t.bloomRadius;
@@ -470,7 +472,10 @@ function frame(): void {
   }
   them.pose(bot.pos, bot.tan, bot.speed, lateral(bot, 'bot', dt), dt, bot.distance, state === 'over' && winner === 'bot' ? 6 : 0);
   world.update(dt, time);
-  world.follow(camera);
+  const focus = state === 'menu' ? roamer : state === 'over' && winner === 'bot' ? bot : player;
+  world.follow(camera, focus.pos);
+  // Your rail glows: the one you are on and the one you have picked.
+  world.setGlow(state === 'menu' ? [] : [player.mode === 'turn' ? player.turn?.edge : player.mode === 'edge' ? player.edge : null, player.next?.edge]);
   updateBadge();
   if (t.bloom) composer.render();
   else renderer.render(world.scene, camera);
