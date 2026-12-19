@@ -26,39 +26,42 @@ export const defaults = {
   camFollow: 7,
   camTurn: 4.5,
   camShake: 1,
-  // Colours
-  skyTop: '#140326',
-  skyHorizon: '#ff4fa3',
-  sunTop: '#ffe066',
-  sunBottom: '#ff2e88',
-  ground: '#1a0733',
-  grid: '#b03cff',
-  deck: '#3b1466',
-  neon: '#ffe14a',
-  pillar: '#24093f',
-  pillarGlow: '#ff8a2a',
-  rail: '#c9b6ff',
-  rock: '#4a1d7a',
-  rockTop: '#a8ff3e',
-  palm: '#13e0c4',
+  // Colours (Mars level, from Vlad's concept image)
+  skyTop: '#b9583f',
+  skyHorizon: '#f3a27c',
+  planet: '#f2bca3',
+  ground: '#d9784b',
+  ground2: '#c2633c',
+  rock: '#cf6a42',
+  rockDark: '#a14c30',
+  cliff: '#c96a43',
+  cliffBand: '#ad5537',
+  rail: '#b8bfcc',
+  sleeper: '#6e5a52',
+  glow: '#2fa8ff',
+  metal: '#7f8189',
+  banner: '#d6343a',
+  lamp: '#ffb547',
   coin: '#ffc933',
-  you: '#4f9bff',
+  you: '#3f9bff',
   bot: '#ff7a1a',
-  robotBody: '#e9e6f2',
+  robotBody: '#f3f3f6',
+  botBody: '#ff8a3d',
   // Light & fog
-  fog: '#3a0f5c',
-  fogNear: 40,
-  fogFar: 190,
-  sunLight: 1.6,
-  ambient: 1.1,
+  fog: '#e28d66',
+  fogNear: 35,
+  fogFar: 240,
+  sunLight: 2.6,
+  ambient: 1.0,
   exposure: 1.0,
   // Effects
   bloom: true,
-  bloomStrength: 0.45,
+  bloomStrength: 0.35,
   bloomRadius: 0.35,
-  bloomThreshold: 0.8,
+  bloomThreshold: 0.85,
   resolution: 1.5, // Max device pixel ratio.
   props: true,
+  shadows: true,
   showFps: true,
   // Audio
   volume: 0.8,
@@ -68,7 +71,7 @@ export const defaults = {
 
 export type Tuning = typeof defaults;
 
-const KEY = 'coinrush.tuning.v1';
+const KEY = 'coinrush.tuning.v2'; // v2: Mars level (old saved colours don't apply).
 
 export function loadTuning(): Tuning {
   const t = { ...defaults };
@@ -156,11 +159,10 @@ export function buildPanel(t: Tuning, onChange: (key: keyof Tuning) => void, onR
 
   const col = gui.addFolder('Colours');
   const colours: [keyof Tuning, string][] = [
-    ['skyTop', 'Sky top'], ['skyHorizon', 'Sky horizon'], ['sunTop', 'Sun top'], ['sunBottom', 'Sun bottom'],
-    ['ground', 'Ground'], ['grid', 'Ground grid'], ['deck', 'Track deck'], ['neon', 'Track edges'],
-    ['rail', 'Rail'], ['pillar', 'Pillars'], ['pillarGlow', 'Pillar glow'], ['rock', 'Rocks'],
-    ['rockTop', 'Rock tops'], ['palm', 'Palms'], ['coin', 'Coins'], ['you', 'You'], ['bot', 'Bot'],
-    ['robotBody', 'Robot body'],
+    ['skyTop', 'Sky top'], ['skyHorizon', 'Sky horizon'], ['planet', 'Planet'], ['ground', 'Sand'], ['ground2', 'Sand patches'],
+    ['rock', 'Rocks'], ['rockDark', 'Rock shade'], ['cliff', 'Cliffs'], ['cliffBand', 'Cliff bands'], ['rail', 'Rail'],
+    ['sleeper', 'Sleepers & posts'], ['glow', 'Your rail glow'], ['metal', 'Base metal'], ['banner', 'Banners'], ['lamp', 'Lamps'],
+    ['coin', 'Coins'], ['you', 'Your lights'], ['bot', 'Bot lights'], ['robotBody', 'Your robot'], ['botBody', 'Bot robot'],
   ];
   for (const [k, n] of colours) add(col, k, n);
   col.close();
@@ -181,6 +183,7 @@ export function buildPanel(t: Tuning, onChange: (key: keyof Tuning) => void, onR
   add(fx, 'bloomThreshold', 'Glow threshold', 0, 1, 0.01);
   add(fx, 'resolution', 'Resolution (pixel ratio)', 0.5, 3, 0.25);
   add(fx, 'props', 'Scenery props');
+  add(fx, 'shadows', 'Sun shadows');
   add(gui, 'showFps', 'FPS counter');
   fx.close();
 
