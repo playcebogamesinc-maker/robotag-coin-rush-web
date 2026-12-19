@@ -16,6 +16,13 @@ export const defaults = {
   // Race
   coinEvery: 1, // 1 = all coins, 2 = every other one.
   bounce: 0.45,
+  // 2D version
+  view2d: 'map', // 'map' = whole level on screen, 'follow' = zoomed in on you, turning with you.
+  controls2d: 'screen', // 'screen' = swipe up goes up the screen, 'robot' = relative to your robot.
+  zoom2d: 16, // Follow view: screen points per metre.
+  robot2d: 2.2, // Robot size on the map (m).
+  coin2d: 0.8, // Coin size on the map (m).
+  showNext2d: true, // Highlight the rail you picked.
   // Camera
   camDistance: 7.4,
   camHeight: 4.0,
@@ -97,15 +104,15 @@ export function changedValues(t: Tuning): Partial<Tuning> {
   return out as Partial<Tuning>;
 }
 
-export function buildPanel(t: Tuning, onChange: (key: keyof Tuning) => void, onRestart: () => void): GUI {
+export function buildPanel(t: Tuning, onChange: (key: keyof Tuning) => void, onRestart: () => void, mode: '2d' | '3d' = '3d'): GUI {
   const gui = new GUI({ title: 'Tuning', width: 300 });
   gui.domElement.classList.add('tuning');
   const ch = (key: keyof Tuning) => () => {
     saveTuning(t);
     onChange(key);
   };
-  const add = (f: GUI, key: keyof Tuning, name: string, min?: number, max?: number, step?: number) => {
-    const c = typeof t[key] === 'string' ? f.addColor(t, key) : f.add(t, key, min, max, step);
+  const add = (f: GUI, key: keyof Tuning, name: string, min?: number | string[], max?: number, step?: number) => {
+    const c = Array.isArray(min) ? f.add(t, key, min) : typeof t[key] === 'string' ? f.addColor(t, key) : f.add(t, key, min, max, step);
     c.name(name).onChange(ch(key));
     return c;
   };
@@ -145,6 +152,24 @@ export function buildPanel(t: Tuning, onChange: (key: keyof Tuning) => void, onR
   const race = gui.addFolder('Race');
   add(race, 'coinEvery', 'Coins (1 all, 2 half)', 1, 3, 1).onFinishChange(() => onRestart());
   add(race, 'bounce', 'Bump strength', 0, 1.5, 0.05);
+
+  if (mode === '2d') {
+    const v = gui.addFolder('2D view');
+    add(v, 'view2d', 'View', ['map', 'follow']);
+    add(v, 'controls2d', 'Swipes', ['screen', 'robot']);
+    add(v, 'zoom2d', 'Follow zoom', 6, 40, 0.5);
+    add(v, 'robot2d', 'Robot size (m)', 1, 5, 0.1);
+    add(v, 'coin2d', 'Coin size (m)', 0.3, 2, 0.05);
+    add(v, 'showNext2d', 'Highlight picked rail');
+    add(gui, 'showFps', 'FPS counter');
+    const audio = gui.addFolder('Sound');
+    add(audio, 'volume', 'Volume', 0, 1, 0.01);
+    add(audio, 'music', 'Music');
+    add(audio, 'musicVolume', 'Music volume', 0, 1, 0.01);
+    audio.close();
+    gui.hide();
+    return gui;
+  }
 
   const cam = gui.addFolder('Camera');
   add(cam, 'camDistance', 'Distance behind', 2, 16, 0.1);
