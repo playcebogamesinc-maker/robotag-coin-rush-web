@@ -17,9 +17,10 @@ export const defaults = {
   coinEvery: 1, // 1 = all coins, 2 = every other one.
   bounce: 0.45,
   // 2D version
-  view2d: 'map', // 'map' = whole level on screen, 'follow' = zoomed in on you, turning with you.
+  view2d: 'follow', // 'map' = whole level on screen, 'follow' = zoomed in on you, turning with you.
   controls2d: 'screen', // 'screen' = swipe up goes up the screen, 'robot' = relative to your robot.
-  zoom2d: 16, // Follow view: screen points per metre.
+  zoom2d: 22, // Follow view: screen points per metre.
+  you2dY: 0.74, // Follow view: where you sit on the screen (0 top, 1 bottom); lower = see further ahead.
   robot2d: 1.6, // Robot size on the map (m).
   coin2d: 0.8, // Coin size on the map (m).
   showNext2d: true, // Highlight the rail you picked.
@@ -78,7 +79,7 @@ export const defaults = {
 
 export type Tuning = typeof defaults;
 
-const KEY = 'coinrush.tuning.v2'; // v2: Mars level (old saved colours don't apply).
+const KEY = 'coinrush.tuning.v3'; // v3: 2D follow view default (v2: Mars level).
 
 export function loadTuning(): Tuning {
   const t = { ...defaults };
@@ -158,6 +159,7 @@ export function buildPanel(t: Tuning, onChange: (key: keyof Tuning) => void, onR
     add(v, 'view2d', 'View', ['map', 'follow']);
     add(v, 'controls2d', 'Swipes', ['screen', 'robot']);
     add(v, 'zoom2d', 'Follow zoom', 6, 40, 0.5);
+    add(v, 'you2dY', 'Follow: you on screen (0 top, 1 bottom)', 0.4, 0.9, 0.01);
     add(v, 'robot2d', 'Robot size (m)', 1, 5, 0.1);
     add(v, 'coin2d', 'Coin size (m)', 0.3, 2, 0.05);
     add(v, 'showNext2d', 'Highlight picked rail');

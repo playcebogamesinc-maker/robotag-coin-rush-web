@@ -229,7 +229,7 @@ function updateView(dt: number): void {
 }
 /** Screen centre of the view (the follow view keeps you a bit below the middle). */
 function viewCentre(): [number, number] {
-  if (t.view2d === 'follow' && state !== 'menu') return [W / 2, H * 0.6];
+  if (t.view2d === 'follow' && state !== 'menu') return [W / 2, H * t.you2dY];
   return [W / 2, 96 + (H - 96) / 2];
 }
 function toScreen(x: number, z: number): [number, number] {
